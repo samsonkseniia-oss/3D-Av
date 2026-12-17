@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Эйва — рубежи Пандоры</title>
+  <title>Echoes of Pandora — Exploration Prototype</title>
   <style>
     :root {
-      --mint: #72f2cc;
-      --cyan: #8bdffc;
-      --glass: rgba(5, 18, 24, .76);
-      --line: rgba(181, 244, 230, .2);
-      --text: #eaf8f3;
-      --muted: #a7c7c1;
+      --mint: #91ffe0;
+      --cyan: #8de6ff;
+      --glass: rgba(5, 17, 25, .78);
+      --line: rgba(174, 245, 232, .24);
+      --text: #e9fff8;
+      --muted: #acc9c5;
     }
     * { box-sizing: border-box; }
     body {
@@ -24,12 +24,11 @@
     canvas { display: block; }
     button, input { font: inherit; }
     button { cursor: pointer; }
-
     .glass {
       border: 1px solid var(--line);
       background: var(--glass);
       box-shadow: 0 16px 50px #0005, inset 0 1px #ffffff0b;
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(12px);
     }
 
     #topbar {
@@ -78,8 +77,7 @@
       place-items: center;
       padding: 20px;
       background:
-        radial-gradient(ellipse at 50% 46%, transparent 0, #06121836 44%, #061218a8 100%),
-        linear-gradient(90deg, #04111670, transparent 70%);
+        radial-gradient(ellipse at 50% 46%, transparent 0, #06121836 44%, #061218bd 100%);
       transition: opacity .35s ease, visibility .35s ease;
     }
     #menu.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
@@ -166,11 +164,7 @@
       overflow: hidden;
       border-radius: 15px;
     }
-    #map {
-      display: block;
-      width: 150px;
-      height: 150px;
-    }
+    #map { display: block; width: 150px; height: 150px; }
     .mapTitle {
       position: absolute;
       inset: 8px auto auto 10px;
@@ -206,402 +200,191 @@
       text-align: center;
       white-space: nowrap;
     }
-    body.playing #hint { bottom: 20px; }
     @media (max-width: 600px) {
       #topbar { inset: 12px 12px auto; }
       #hud { inset: auto 12px 12px; }
       #mapWrap, #map { width: 112px; height: 112px; }
       #hint { bottom: 132px; width: calc(100% - 24px); white-space: normal; }
-      body.playing #hint { bottom: 132px; }
       .region { display: none; }
     }
   </style>
 </head>
 <body>
   <header id="topbar">
-    <div class="brand"><span class="brandMark">✦</span><span>Эйва · Пандора</span></div>
-    <div class="region glass">Силк-Вудс · сектор 07</div>
+    <div class="brand"><span class="brandMark">✦</span><span>Eywa · Pandora</span></div>
+    <div class="region glass">Silk Woods · Sector 07</div>
   </header>
 
   <main id="menu">
     <section class="menuCard glass">
-      <p class="eyebrow">Пограничные земли · экспедиция</p>
-      <h1>ЗОВ<br>ПАНДОРЫ</h1>
-      <p class="subtitle">Исследуй светящиеся леса, найди древние руины и поднимись над кронами.</p>
+      <p class="eyebrow">Frontier lands · expedition</p>
+      <h1>CALL OF<br>PANDORA</h1>
+      <p class="subtitle">Explore luminous forests, find the ancient ruins, and rise above the canopy.</p>
       <div class="menuButtons">
-        <button id="start" class="primary">Начать исследование</button>
-        <button id="settingsToggle" class="secondary">Настройки управления</button>
+        <button id="start" class="primary">Begin exploring</button>
+        <button id="settingsToggle" class="secondary">Control settings</button>
       </div>
       <div id="settings">
         <label>
-          <span>Чувствительность мыши <output id="sensOut"></output></span>
+          <span>Mouse sensitivity <output id="sensOut"></output></span>
           <input id="sens" type="range" min="0.2" max="2" step="0.1" value="0.8">
         </label>
         <label>
-          <span>Скорость ходьбы <output id="walkOut"></output></span>
+          <span>Walking speed <output id="walkOut"></output></span>
           <input id="walk" type="range" min="2" max="10" step="0.5" value="5">
         </label>
         <label>
-          <span>Скорость полёта <output id="flyOut"></output></span>
+          <span>Flight speed <output id="flyOut"></output></span>
           <input id="fly" type="range" min="3" max="18" step="0.5" value="9">
         </label>
       </div>
-      <p class="menuHint">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</p>
+      <p class="menuHint">WASD move · Mouse look · Space rise · Ctrl descend · Shift sprint · F toggle flight</p>
     </section>
   </main>
 
   <section id="hud">
     <div class="hudCard glass">
-      <div id="modeLabel">РЕЖИМ: ХОДЬБА</div>
-      <div id="coords">Координаты: 0 · 0</div>
+      <div id="modeLabel">MODE: WALK</div>
+      <div id="coords">Position: 0 · 0</div>
     </div>
     <div id="mapWrap" class="glass">
       <canvas id="map" width="300" height="300"></canvas>
-      <span class="mapTitle">Карта местности</span>
+      <span class="mapTitle">Field map</span>
     </div>
   </section>
   <div id="crosshair"></div>
-  <div id="hint" class="glass">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</div>
+  <div id="hint" class="glass">WASD move · Mouse look · Space rise · Ctrl descend · Shift sprint · F toggle flight · Esc menu</div>
 
   <script type="module">
-   import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-  
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x102a35);
-    scene.fog = new THREE.Fog(0x102a35, 38, 112);
+    scene.background = new THREE.Color(0x9ac4c3);
+    scene.fog = new THREE.Fog(0x9ac4c3, 42, 138);
 
-    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 150);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 180);
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     renderer.shadowMap.enabled = false;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xbdeeff, 0x15291f, 1.8));
-    const moon = new THREE.DirectionalLight(0xc3f0ff, 2.0);
-    moon.position.set(-14, 25, 10);
-    scene.add(moon);
+    scene.add(new THREE.HemisphereLight(0xc9f7ff, 0x263628, 1.5));
+    const sun = new THREE.DirectionalLight(0xffe6bd, 2.2);
+    sun.position.set(-25, 38, 18);
+    scene.add(sun);
 
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(220, 220),
-      new THREE.MeshStandardMaterial({ color: 0x254d3d, roughness: 1 })
+    // Procedural sky dome with a gentle horizon gradient.
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(170, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        uniforms: {
+          topColor: { value: new THREE.Color(0x4c8795) },
+          horizonColor: { value: new THREE.Color(0xd0d5b2) },
+          bottomColor: { value: new THREE.Color(0x7d9c77) }
+        },
+        vertexShader: `
+          varying vec3 vWorldPosition;
+          void main() {
+            vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+            vWorldPosition = worldPosition.xyz;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 topColor;
+          uniform vec3 horizonColor;
+          uniform vec3 bottomColor;
+          varying vec3 vWorldPosition;
+          void main() {
+            float h = normalize(vWorldPosition).y;
+            vec3 col = h > 0.0
+              ? mix(horizonColor, topColor, smoothstep(0.0, 0.75, h))
+              : mix(horizonColor, bottomColor, smoothstep(0.0, -0.5, h));
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      })
     );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.15;
-    scene.add(ground);
+    scene.add(sky);
 
-    const grid = new THREE.GridHelper(220, 44, 0x479c83, 0x326c5e);
-    grid.position.y = -0.13;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.22;
-    scene.add(grid);
+    // Smooth procedural terrain; vertex heights are generated once.
+    const terrainGeo = new THREE.PlaneGeometry(240, 240, 110, 110);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const positions = terrainGeo.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      const hills =
+        Math.sin(x * 0.035) * Math.cos(z * 0.028) * 2.2 +
+        Math.sin((x + z) * 0.065) * 0.75 +
+        Math.cos(z * 0.09) * 0.35;
+      positions.setY(i, hills);
+    }
+    terrainGeo.computeVertexNormals();
+    const terrain = new THREE.Mesh(
+      terrainGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0x527b55,
+        roughness: 0.96,
+        metalness: 0
+      })
+    );
+    terrain.position.y = -0.1;
+    scene.add(terrain);
 
-    // Невысокие холмы на краях площадки задают силуэт карты.
-    const hillMat = new THREE.MeshStandardMaterial({ color: 0x1d493d, roughness: 1 });
-    const hillGeo = new THREE.DodecahedronGeometry(1, 1);
-    const hills = new THREE.Group();
-    scene.add(hills);
-    for (let i = 0; i < 22; i++) {
-      const angle = i / 22 * Math.PI * 2;
-      const radius = 62 + (i % 3) * 4;
-      const hill = new THREE.Mesh(hillGeo, hillMat);
-      hill.position.set(Math.cos(angle) * radius, 3 + (i % 4) * 1.2, Math.sin(angle) * radius);
-      hill.scale.set(8 + (i % 3), 5 + (i % 4), 7 + (i % 2) * 2);
-      hills.add(hill);
+    // A distant ridge gives the horizon depth without expensive geometry.
+    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x354f48, roughness: 1 });
+    const ridgeGeo = new THREE.DodecahedronGeometry(1, 1);
+    const ridge = new THREE.Group();
+    scene.add(ridge);
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2;
+      const r = 100 + (i % 4) * 5;
+      const peak = new THREE.Mesh(ridgeGeo, ridgeMat);
+      peak.position.set(Math.cos(a) * r, 8 + (i % 5) * 2, Math.sin(a) * r);
+      peak.scale.set(12 + (i % 3) * 3, 10 + (i % 5) * 2, 14);
+      ridge.add(peak);
     }
 
-    // Деревья и камни объединены в одну группу; количество ограничено.
+    // Shared geometry/materials keep the scene lightweight.
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.34, 1, 7);
+    const crownGeo = new THREE.ConeGeometry(1, 1, 8);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x463c2d, roughness: 1 });
+    const canopyMats = [
+      new THREE.MeshStandardMaterial({ color: 0x255b43, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: 0x35694a, roughness: 1 }),
+      new THREE.MeshStandardMaterial({ color: 0x1e5143, roughness: 1 })
+    ];
+    const plantMat = new THREE.MeshStandardMaterial({
+      color: 0x8be9c0,
+      emissive: 0x267d60,
+      emissiveIntensity: 0.8,
+      roughness: 0.8
+    });
+
+    const forest = new THREE.Group();
+    scene.add(forest);
     let seed = 937;
     function random() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-    const decor = new THREE.Group();
-    scene.add(decor);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b4436, roughness: 1 });
-    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x24604a, roughness: 1 });
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x4fc9a1, emissive: 0x0e523c, emissiveIntensity: 0.5, roughness: 0.8
-    });
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x596d65, roughness: 1 });
 
-    const landmarks = [];
-    for (let i = 0; i < 95; i++) {
-      const x = (random() - 0.5) * 104;
-      const z = (random() - 0.5) * 104;
-      if (Math.hypot(x, z) < 11) continue;
-     
-      
-            const scale = 0.8 + random() * 1.3;
+    const treePositions = [];
+    for (let i = 0; i < 280; i++) {
+      const x = (random() - 0.5) * 180;
+      const z = (random() - 0.5) * 180;
+      if (Math.hypot(x, z) < 10) continue;
 
-      if (i % 4 === 0) {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), rockMat);
-        rock.position.set(x, 0.45, z);
-        rock.scale.set(1.5 * scale, 0.8 * scale, scale);
-        decor.add(rock);
-      } else {
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 3.2 * scale, 6), trunkMat);
-        trunk.position.set(x, 1.6 * scale, z);
-        decor.add(trunk);
+      const size = 0.7 + random() * 1.4;
+      const tree = new THREE.Group();
 
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7 * scale, 4.2 * scale, 7), canopyMat);
-        crown.position.set(x, 4 * scale, z);
-        decor.add(crown);
-      }
-    }
-
-    // Древние руины — ориентир на карте.
-    const ruin = new THREE.Group();
-    scene.add(ruin);
-    for (const x of [-2.4, 2.4]) {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 0.9), rockMat);
-      pillar.position.set(x, 2.5, -31);
-      ruin.add(pillar);
-    }
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.8, 1), rockMat);
-    lintel.position.set(0, 5, -31);
-    ruin.add(lintel);
-
-    const avatar = new THREE.Group();
-    const skin = new THREE.MeshStandardMaterial({ color: 0x338f99, roughness: 0.86 });
-    const outfit = new THREE.MeshStandardMaterial({ color: 0x1a3033, roughness: 0.9 });
-
-    function capsule(radius, length, material, position) {
-      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 6), material);
-      mesh.position.set(...position);
-      avatar.add(mesh);
-    }
-
-    capsule(0.34, 0.75, skin, [0, 1.2, 0]);
-    capsule(0.25, 0.18, skin, [0, 1.92, 0]);
-    capsule(0.12, 0.62, skin, [-0.48, 1.25, 0]);
-    capsule(0.12, 0.62, skin, [0.48, 1.25, 0]);
-    capsule(0.15, 0.55, outfit, [-0.19, 0.48, 0]);
-    capsule(0.15, 0.55, outfit, [0.19, 0.48, 0]);
-    scene.add(avatar);
-
-    const player = new THREE.Vector3();
-    const velocity = new THREE.Vector3();
-    const wish = new THREE.Vector3();
-    const desired = new THREE.Vector3();
-    const forward = new THREE.Vector3();
-    const right = new THREE.Vector3();
-    const viewDir = new THREE.Vector3();
-    const cameraTarget = new THREE.Vector3();
-    const lookTarget = new THREE.Vector3();
-
-    let yaw = 0;
-    let pitch = 0;
-    let flying = false;
-    let playing = false;
-    const keys = new Set();
-
-    const menu = document.querySelector('#menu');
-    const hud = document.querySelector('#hud');
-    const modeLabel = document.querySelector('#modeLabel');
-    const coords = document.querySelector('#coords');
-    const sensInput = document.querySelector('#sens');
-    const walkInput = document.querySelector('#walk');
-    const flyInput = document.querySelector('#fly');
-
-    function updateOutputs() {
-      document.querySelector('#sensOut').value = sensInput.value;
-      document.querySelector('#walkOut').value = walkInput.value;
-      document.querySelector('#flyOut').value = flyInput.value;
-    }
-
-    [sensInput, walkInput, flyInput].forEach(input =>
-      input.addEventListener('input', updateOutputs)
-    );
-    updateOutputs();
-
-    document.querySelector('#settingsToggle').addEventListener('click', () => {
-      document.querySelector('#settings').classList.toggle('open');
-    });
-
-    document.querySelector('#start').addEventListener('click', () => {
-      playing = true;
-      menu.classList.add('hidden');
-      hud.classList.add('active');
-      document.body.classList.add('playing');
-
-      // Мышь захватываем по клику, но игра работает и без захвата.
-      renderer.domElement.requestPointerLock?.();
-    });
-
-    document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement === renderer.domElement) {
-        menu.classList.add('hidden');
-      }
-    });
-
-    document.addEventListener('mousemove', event => {
-      if (document.pointerLockElement !== renderer.domElement) return;
-      const sensitivity = Number(sensInput.value) * 0.0018;
-      yaw -= event.movementX * sensitivity;
-      pitch = THREE.MathUtils.clamp(
-        pitch - event.movementY * sensitivity, -1.35, 1.35
-      );
-    });
-
-    document.addEventListener('keydown', event => {
-      keys.add(event.code);
-      if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) {
-        event.preventDefault();
-      }
-      if (event.code === 'KeyF' && !event.repeat && playing) {
-        flying = !flying;
-        if (!flying) player.y = Math.max(0, player.y);
-        modeLabel.textContent = `РЕЖИМ: ${flying ? 'ПОЛЁТ' : 'ХОДЬБА'}`;
-      }
-      if (event.code === 'Escape' && playing) {
-        menu.classList.remove('hidden');
-      }
-    });
-
-    document.addEventListener('keyup', event => keys.delete(event.code));
-    window.addEventListener('blur', () => keys.clear());
-
-    const mapCanvas = document.querySelector('#map');
-    const mapCtx = mapCanvas.getContext('2d');
-
-    function drawMap() {
-      const w = mapCanvas.width;
-      const h = mapCanvas.height;
-      mapCtx.fillStyle = '#0a2528';
-      mapCtx.fillRect(0, 0, w, h);
-
-      for (const [x, y, radius, color] of [
-        [65, 75, 58, '#285b49'],
-        [218, 68, 54, '#315a42'],
-        [92, 226, 64, '#244c43'],
-        [230, 220, 60, '#345d49']
-      ]) {
-        mapCtx.fillStyle = color;
-        mapCtx.beginPath();
-        mapCtx.arc(x, y, radius, 0, Math.PI * 2);
-        mapCtx.fill();
-      }
-
-      mapCtx.strokeStyle = '#70cbb080';
-      mapCtx.lineWidth = 3;
-      mapCtx.beginPath();
-      mapCtx.moveTo(20, 200);
-      mapCtx.quadraticCurveTo(95, 155, 140, 180);
-      mapCtx.quadraticCurveTo(185, 205, 275, 80);
-      mapCtx.stroke();
-
-      const ruinX = w / 2;
-      const ruinY = h / 2 - 31 * 2.15;
-      mapCtx.fillStyle = '#82f5d4';
-      mapCtx.beginPath();
-      mapCtx.arc(ruinX, ruinY, 7, 0, Math.PI * 2);
-      mapCtx.fill();
-
-      const px = w / 2 + player.x * 2.15;
-      const py = h / 2 + player.z * 2.15;
-      mapCtx.fillStyle = '#f6ffdf';
-      mapCtx.strokeStyle = '#17332c';
-      mapCtx.lineWidth = 4;
-      mapCtx.beginPath();
-      mapCtx.arc(px, py, 7, 0, Math.PI * 2);
-      mapCtx.fill();
-      mapCtx.stroke();
-
-      mapCtx.strokeStyle = '#d9fff0';
-      mapCtx.lineWidth = 2;
-      mapCtx.beginPath();
-      mapCtx.moveTo(px, py);
-      mapCtx.lineTo(px - Math.sin(yaw) * 19, py - Math.cos(yaw) * 19);
-      mapCtx.stroke();
-    }
-
-    const clock = new THREE.Clock();
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.033);
-
-      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-      wish.set(0, 0, 0);
-
-      if (keys.has('KeyW')) wish.add(forward);
-      if (keys.has('KeyS')) wish.sub(forward);
-      if (keys.has('KeyD')) wish.add(right);
-      if (keys.has('KeyA')) wish.sub(right);
-      if (wish.lengthSq() > 0) wish.normalize();
-
-      const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const speed = Number(flying ? flyInput.value : walkInput.value) *
-        (boost ? 1.45 : 1);
-
-      desired.set(wish.x * speed, 0, wish.z * speed);
-      if (flying) {
-        if (keys.has('Space')) desired.y += speed * 0.7;
-        if (keys.has('ControlLeft') || keys.has('ControlRight')) {
-          desired.y -= speed * 0.7;
-        }
-      }
-
-      velocity.lerp(desired, 1 - Math.exp(-7 * dt));
-      player.addScaledVector(velocity, dt);
-
-      if (!flying) {
-        player.y = 0;
-        velocity.y = 0;
-      } else {
-        player.y = THREE.MathUtils.clamp(player.y, 0, 75);
-      }
-
-      player.x = THREE.MathUtils.clamp(player.x, -100, 100);
-      player.z = THREE.MathUtils.clamp(player.z, -100, 100);
-      avatar.position.set(player.x, player.y, player.z);
-      avatar.rotation.y = yaw;
-
-      viewDir.set(
-        -Math.sin(yaw) * Math.cos(pitch),
-        Math.sin(pitch),
-        -Math.cos(yaw) * Math.cos(pitch)
-      );
-
-      cameraTarget.set(
-        player.x - viewDir.x * 4.4,
-        player.y + 1.55 - viewDir.y * 4.4,
-        player.z - viewDir.z * 4.4
-      );
-      camera.position.lerp(cameraTarget, 1 - Math.exp(-10 * dt));
-
-      lookTarget.set(
-        player.x + viewDir.x * 8,
-        player.y + 1.55 + viewDir.y * 8,
-        player.z + viewDir.z * 8
-      );
-      camera.lookAt(lookTarget);
-
-      const nearby = Math.hypot(player.x, player.z) < 82;
-      decor.visible = nearby;
-      hills.visible = nearby;
-
-      coords.textContent =
-        `Координаты: ${Math.round(player.x)} · ${Math.round(player.z)}`;
-
-      drawMap();
-      renderer.render(scene, camera);
-    }
-
-    animate();
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-      renderer.setSize(innerWidth, innerHeight);
-    });
- </script>
-</body>
-</html>
+      const trunk = new THREE.Mesh(trunkGeo, 
