@@ -207,7 +207,7 @@
       white-space: nowrap;
     }
     body.playing #hint { bottom: 20px; }
-    @media (max-width: 600px) {
+    @.media (max-width: 600px) {
       #topbar { inset: 12px 12px auto; }
       #hud { inset: auto 12px 12px; }
       #mapWrap, #map { width: 112px; height: 112px; }
@@ -264,6 +264,18 @@
   <div id="hint" class="glass">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</div>
 
   <script type="module">
+  document.querySelector('#start').addEventListener('click', () => {
+  playing = true;
+  menu.classList.add('hidden');
+  hud.classList.add('active');
+  document.body.classList.add('playing');
+
+  // Захват мыши необязателен: игра должна открыться и без него.
+  if (renderer.domElement.requestPointerLock) {
+    renderer.domElement.requestPointerLock();
+  }
+});
+
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
     const scene = new THREE.Scene();
