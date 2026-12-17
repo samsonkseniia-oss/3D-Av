@@ -3,334 +3,334 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Пандора — прототип исследования</title>
+  <title>Эйва — рубежи Пандоры</title>
   <style>
+    :root {
+      --mint: #72f2cc;
+      --cyan: #8bdffc;
+      --glass: rgba(5, 18, 24, .76);
+      --line: rgba(181, 244, 230, .2);
+      --text: #eaf8f3;
+      --muted: #a7c7c1;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       overflow: hidden;
-      background: #07131d;
-      color: #eef7f4;
+      background: #07151b;
+      color: var(--text);
       font: 14px/1.45 system-ui, sans-serif;
     }
     canvas { display: block; }
-    #panel {
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .glass {
+      border: 1px solid var(--line);
+      background: var(--glass);
+      box-shadow: 0 16px 50px #0005, inset 0 1px #ffffff0b;
+      backdrop-filter: blur(14px);
+    }
+
+    #topbar {
       position: fixed;
-      z-index: 2;
-      top: 16px;
-      left: 16px;
-      width: min(290px, calc(100vw - 32px));
-      padding: 14px;
-      border: 1px solid #ffffff25;
-      border-radius: 12px;
-      background: #06121ddd;
-      backdrop-filter: blur(8px);
+      z-index: 4;
+      inset: 18px 22px auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
     }
-    h1 { margin: 0 0 8px; font-size: 17px; }
-    p { margin: 6px 0 12px; color: #c6d6d3; }
-    label { display: block; margin: 10px 0; }
-    label span { display: flex; justify-content: space-between; gap: 12px; }
-    input[type="range"] { width: 100%; accent-color: #57d8b2; }
-    button {
-      width: 100%;
-      padding: 9px 12px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #eafff8;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      text-shadow: 0 0 18px #65e9c866;
+    }
+    .brandMark {
+      display: grid;
+      width: 35px;
+      height: 35px;
+      place-items: center;
+      border: 1px solid #8fffe277;
+      border-radius: 50%;
+      color: var(--mint);
+      box-shadow: 0 0 18px #62ffca35;
+    }
+    .region {
+      padding: 8px 13px;
+      border-radius: 999px;
+      color: #d3eee8;
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    #menu {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background:
+        radial-gradient(ellipse at 50% 46%, transparent 0, #06121836 44%, #061218a8 100%),
+        linear-gradient(90deg, #04111670, transparent 70%);
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    #menu.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .menuCard {
+      width: min(520px, 100%);
+      padding: clamp(24px, 5vw, 48px);
+      border-radius: 22px;
+      text-align: center;
+    }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--mint);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .28em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 7vw, 66px);
+      line-height: .96;
+      letter-spacing: -.055em;
+      text-shadow: 0 0 30px #68eacb4a;
+    }
+    .subtitle {
+      max-width: 390px;
+      margin: 18px auto 24px;
+      color: #bad1cd;
+      font-size: 15px;
+    }
+    .menuButtons { display: grid; gap: 10px; }
+    .primary, .secondary {
+      min-height: 48px;
+      border-radius: 11px;
+      transition: transform .18s ease, background .18s ease;
+    }
+    .primary {
       border: 0;
-      border-radius: 8px;
-      background: #44c7a1;
-      color: #052219;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
+      background: linear-gradient(110deg, #70f1c7, #8ee6dc);
+      color: #06241d;
+      font-weight: 800;
+      box-shadow: 0 8px 28px #5fe9c13d;
     }
-    #status { margin-top: 9px; color: #a7e6d4; }
+    .secondary {
+      border: 1px solid var(--line);
+      background: #ffffff08;
+      color: var(--text);
+    }
+    .primary:hover, .secondary:hover { transform: translateY(-2px); }
+    .secondary:hover { background: #ffffff12; }
+    #settings {
+      display: none;
+      margin-top: 20px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      text-align: left;
+    }
+    #settings.open { display: block; }
+    label { display: block; margin: 12px 0; color: #d7e9e5; }
+    label span { display: flex; justify-content: space-between; gap: 12px; }
+    output { color: var(--mint); }
+    input[type="range"] { width: 100%; accent-color: #71edc6; }
+    .menuHint { margin: 17px 0 0; color: #91aaa5; font-size: 12px; }
+
+    #hud {
+      position: fixed;
+      z-index: 3;
+      inset: auto 20px 20px;
+      display: none;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+      pointer-events: none;
+    }
+    #hud.active { display: flex; }
+    .hudCard { padding: 12px 15px; border-radius: 13px; }
+    #modeLabel { color: var(--mint); font-weight: 800; }
+    #coords { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    #mapWrap {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      overflow: hidden;
+      border-radius: 15px;
+    }
+    #map {
+      display: block;
+      width: 150px;
+      height: 150px;
+    }
+    .mapTitle {
+      position: absolute;
+      inset: 8px auto auto 10px;
+      color: #d8f8ee;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      text-shadow: 0 1px 5px #000;
+    }
     #crosshair {
       position: fixed;
-      z-index: 1;
-      left: 50%; top: 50%;
-      width: 6px; height: 6px;
-      border: 1px solid #fff9;
+      z-index: 2;
+      top: 50%; left: 50%;
+      width: 7px; height: 7px;
+      border: 1px solid #eafff5aa;
       border-radius: 50%;
       transform: translate(-50%, -50%);
       pointer-events: none;
+      opacity: 0;
     }
-    #help {
+    body.playing #crosshair { opacity: 1; }
+    #hint {
       position: fixed;
-      bottom: 14px;
+      z-index: 3;
+      bottom: 20px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 7px 11px;
-      border-radius: 8px;
-      background: #06121dcc;
-      color: #e4efed;
+      padding: 8px 13px;
+      border-radius: 9px;
+      color: #dcece8;
+      font-size: 12px;
       text-align: center;
       white-space: nowrap;
+    }
+    body.playing #hint { bottom: 20px; }
+    @media (max-width: 600px) {
+      #topbar { inset: 12px 12px auto; }
+      #hud { inset: auto 12px 12px; }
+      #mapWrap, #map { width: 112px; height: 112px; }
+      #hint { bottom: 132px; width: calc(100% - 24px); white-space: normal; }
+      body.playing #hint { bottom: 132px; }
+      .region { display: none; }
     }
   </style>
 </head>
 <body>
-  <section id="panel">
-    <h1>Пандора: прототип</h1>
-    <p>Небольшая тестовая площадка. Нажми кнопку, чтобы начать.</p>
-    <label>
-      <span>Чувствительность мыши <output id="sensOut"></output></span>
-      <input id="sens" type="range" min="0.2" max="2" step="0.1" value="0.8">
-    </label>
-    <label>
-      <span>Скорость ходьбы <output id="walkOut"></output></span>
-      <input id="walk" type="range" min="2" max="10" step="0.5" value="5">
-    </label>
-    <label>
-      <span>Скорость полёта <output id="flyOut"></output></span>
-      <input id="fly" type="range" min="3" max="18" step="0.5" value="9">
-    </label>
-    <button id="start">Войти в игру</button>
-    <div id="status">Режим: ходьба</div>
+  <header id="topbar">
+    <div class="brand"><span class="brandMark">✦</span><span>Эйва · Пандора</span></div>
+    <div class="region glass">Силк-Вудс · сектор 07</div>
+  </header>
+
+  <main id="menu">
+    <section class="menuCard glass">
+      <p class="eyebrow">Пограничные земли · экспедиция</p>
+      <h1>ЗОВ<br>ПАНДОРЫ</h1>
+      <p class="subtitle">Исследуй светящиеся леса, найди древние руины и поднимись над кронами.</p>
+      <div class="menuButtons">
+        <button id="start" class="primary">Начать исследование</button>
+        <button id="settingsToggle" class="secondary">Настройки управления</button>
+      </div>
+      <div id="settings">
+        <label>
+          <span>Чувствительность мыши <output id="sensOut"></output></span>
+          <input id="sens" type="range" min="0.2" max="2" step="0.1" value="0.8">
+        </label>
+        <label>
+          <span>Скорость ходьбы <output id="walkOut"></output></span>
+          <input id="walk" type="range" min="2" max="10" step="0.5" value="5">
+        </label>
+        <label>
+          <span>Скорость полёта <output id="flyOut"></output></span>
+          <input id="fly" type="range" min="3" max="18" step="0.5" value="9">
+        </label>
+      </div>
+      <p class="menuHint">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</p>
+    </section>
+  </main>
+
+  <section id="hud">
+    <div class="hudCard glass">
+      <div id="modeLabel">РЕЖИМ: ХОДЬБА</div>
+      <div id="coords">Координаты: 0 · 0</div>
+    </div>
+    <div id="mapWrap" class="glass">
+      <canvas id="map" width="300" height="300"></canvas>
+      <span class="mapTitle">Карта местности</span>
+    </div>
   </section>
   <div id="crosshair"></div>
-  <div id="help">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</div>
+  <div id="hint" class="glass">WASD — движение · мышь — обзор · пробел — вверх · Ctrl — вниз · Shift — ускорение · F — полёт</div>
 
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9ac7cf);
-    scene.fog = new THREE.Fog(0x9ac7cf, 45, 115);
+    scene.background = new THREE.Color(0x102a35);
+    scene.fog = new THREE.Fog(0x102a35, 38, 112);
 
     const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 150);
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = false;
     document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xd8f4ff, 0x30452b, 2.0));
-    const sun = new THREE.DirectionalLight(0xffedc4, 2.2);
-    sun.position.set(-12, 24, 8);
-    scene.add(sun);
+    scene.add(new THREE.HemisphereLight(0xbdeeff, 0x15291f, 1.8));
+    const moon = new THREE.DirectionalLight(0xc3f0ff, 2.0);
+    moon.position.set(-14, 25, 10);
+    scene.add(moon);
 
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x527e55, roughness: 1 });
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), groundMat);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 220),
+      new THREE.MeshStandardMaterial({ color: 0x254d3d, roughness: 1 })
+    );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.15;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(220, 44, 0x9cc69b, 0x6a986d);
+    const grid = new THREE.GridHelper(220, 44, 0x479c83, 0x326c5e);
     grid.position.y = -0.13;
+    grid.material.transparent = true;
+    grid.material.opacity = 0.22;
     scene.add(grid);
 
-    // Создаём ограниченное количество простых декораций.
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x28543e, roughness: 1 });
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x604633, roughness: 1 });
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x777e70, roughness: 1 });
-    const decor = new THREE.Group();
-    scene.add(decor);
+    // Невысокие холмы на краях площадки задают силуэт карты.
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x1d493d, roughness: 1 });
+    const hillGeo = new THREE.DodecahedronGeometry(1, 1);
+    const hills = new THREE.Group();
+    scene.add(hills);
+    for (let i = 0; i < 22; i++) {
+      const angle = i / 22 * Math.PI * 2;
+      const radius = 62 + (i % 3) * 4;
+      const hill = new THREE.Mesh(hillGeo, hillMat);
+      hill.position.set(Math.cos(angle) * radius, 3 + (i % 4) * 1.2, Math.sin(angle) * radius);
+      hill.scale.set(8 + (i % 3), 5 + (i % 4), 7 + (i % 2) * 2);
+      hills.add(hill);
+    }
 
-    let seed = 1403;
+    // Деревья и камни объединены в одну группу; количество ограничено.
+    let seed = 937;
     function random() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return seed / 4294967296;
     }
-
-    for (let i = 0; i < 90; i++) {
-      const x = (random() - 0.5) * 100;
-      const z = (random() - 0.5) * 100;
-      if (Math.hypot(x, z) < 9) continue;
-
-      if (i % 3 !== 0) {
-        const height = 2.5 + random() * 4;
-        const trunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.18, 0.3, height * 0.55, 6),
-          trunkMat
-        );
-        trunk.position.set(x, height * 0.275, z);
-        decor.add(trunk);
-
-        const crown = new THREE.Mesh(
-          new THREE.ConeGeometry(1.0 + random(), height, 7),
-          treeMat
-        );
-        crown.position.set(x, height * 0.7, z);
-        decor.add(crown);
-      } else {
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7 + random(), 0), rockMat);
-        rock.position.set(x, 0.45, z);
-        rock.scale.set(1.4, 0.8, 1);
-        decor.add(rock);
-      }
-    }
-
-    // Группы простых форм заменяют тяжёлую модель персонажа.
-    const avatar = new THREE.Group();
-    const blue = new THREE.MeshStandardMaterial({ color: 0x268e9a, roughness: 0.85 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x172b32, roughness: 0.9 });
-    const glow = new THREE.MeshStandardMaterial({
-      color: 0x9de8d1, emissive: 0x286b5b, roughness: 0.6
+    const decor = new THREE.Group();
+    scene.add(decor);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b4436, roughness: 1 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x24604a, roughness: 1 });
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0x4fc9a1, emissive: 0x0e523c, emissiveIntensity: 0.5, roughness: 0.8
     });
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x596d65, roughness: 1 });
 
-    function capsule(radius, length, material, position) {
-      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 6), material);
-      mesh.position.set(...position);
-      avatar.add(mesh);
-      return mesh;
-    }
-
-    capsule(0.34, 0.75, blue, [0, 1.2, 0]);
-    capsule(0.25, 0.18, blue, [0, 1.92, 0]);
-    capsule(0.12, 0.62, blue, [-0.48, 1.25, 0]);
-    capsule(0.12, 0.62, blue, [0.48, 1.25, 0]);
-    capsule(0.15, 0.55, dark, [-0.19, 0.48, 0]);
-    capsule(0.15, 0.55, dark, [0.19, 0.48, 0]);
-
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), glow);
-    eyeL.position.set(-0.09, 1.96, -0.22);
-    avatar.add(eyeL);
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.09;
-    avatar.add(eyeR);
-    scene.add(avatar);
-
-    const player = new THREE.Vector3(0, 0, 0);
-    const velocity = new THREE.Vector3();
-    const wish = new THREE.Vector3();
-    let yaw = 0;
-    let pitch = 0;
-    let flying = false;
-    const keys = new Set();
-
-    camera.position.set(0, 2.45, 5);
-    const cameraOffset = new THREE.Vector3(0, 1.45, 0);
-    const targetCamera = new THREE.Vector3();
-    const lookTarget = new THREE.Vector3();
-
-    const sensInput = document.querySelector('#sens');
-    const walkInput = document.querySelector('#walk');
-    const flyInput = document.querySelector('#fly');
-    const status = document.querySelector('#status');
-
-    function updateOutputs() {
-      document.querySelector('#sensOut').value = sensInput.value;
-      document.querySelector('#walkOut').value = walkInput.value;
-      document.querySelector('#flyOut').value = flyInput.value;
-    }
-    [sensInput, walkInput, flyInput].forEach(el => el.addEventListener('input', updateOutputs));
-    updateOutputs();
-
-    document.querySelector('#start').addEventListener('click', () => {
-      renderer.domElement.requestPointerLock();
-    });
-
-    document.addEventListener('pointerlockchange', () => {
-      status.textContent = document.pointerLockElement
-        ? `Режим: ${flying ? 'полёт' : 'ходьба'} · курсор захвачен`
-        : `Режим: ${flying ? 'полёт' : 'ходьба'} · нажми «Войти в игру»`;
-    });
-
-    document.addEventListener('mousemove', event => {
-      if (document.pointerLockElement !== renderer.domElement) return;
-      const sensitivity = Number(sensInput.value) * 0.0018;
-      yaw -= event.movementX * sensitivity;
-      pitch -= event.movementY * sensitivity;
-      pitch = THREE.MathUtils.clamp(pitch, -1.35, 1.35);
-    });
-
-    document.addEventListener('keydown', event => {
-      keys.add(event.code);
-      if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) event.preventDefault();
-      if (event.code === 'KeyF' && !event.repeat) {
-        flying = !flying;
-        status.textContent = `Режим: ${flying ? 'полёт' : 'ходьба'}`;
-        if (!flying) player.y = Math.max(0, player.y);
-      }
-    });
-    document.addEventListener('keyup', event => keys.delete(event.code));
-    window.addEventListener('blur', () => keys.clear());
-
-    const clock = new THREE.Clock();
-    const forward = new THREE.Vector3();
-    const right = new THREE.Vector3();
-    const desiredVelocity = new THREE.Vector3();
-    const damping = 7;
-
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.033);
-
-      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
-      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
-      wish.set(0, 0, 0);
-
-      if (keys.has('KeyW')) wish.add(forward);
-      if (keys.has('KeyS')) wish.sub(forward);
-      if (keys.has('KeyD')) wish.add(right);
-      if (keys.has('KeyA')) wish.sub(right);
-      if (wish.lengthSq() > 0) wish.normalize();
-
-      const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
-      const speed = Number(flying ? flyInput.value : walkInput.value) * (boost ? 1.5 : 1);
-
-      desiredVelocity.set(wish.x * speed, 0, wish.z * speed);
-      if (flying) {
-        if (keys.has('Space')) desiredVelocity.y += speed * 0.75;
-        if (keys.has('ControlLeft') || keys.has('ControlRight')) desiredVelocity.y -= speed * 0.75;
-      }
-
-      const blend = 1 - Math.exp(-damping * dt);
-      velocity.x += (desiredVelocity.x - velocity.x) * blend;
-      velocity.z += (desiredVelocity.z - velocity.z) * blend;
-      velocity.y += (desiredVelocity.y - velocity.y) * blend;
-
-      player.addScaledVector(velocity, dt);
-      if (!flying) {
-        player.y = 0;
-        velocity.y = 0;
-      } else {
-        player.y = THREE.MathUtils.clamp(player.y, 0, 80);
-        if (player.y === 0 && velocity.y < 0) velocity.y = 0;
-        if (player.y === 80 && velocity.y > 0) velocity.y = 0;
-      }
-
-      // Условные границы мира предотвращают бесконечный разгон и уход за сцену.
-      player.x = THREE.MathUtils.clamp(player.x, -100, 100);
-      player.z = THREE.MathUtils.clamp(player.z, -100, 100);
-
-      avatar.position.set(player.x, player.y, player.z);
-      avatar.rotation.y = yaw;
-
-      const cosPitch = Math.cos(pitch);
-      const viewDirection = new THREE.Vector3(
-        -Math.sin(yaw) * cosPitch,
-        Math.sin(pitch),
-        -Math.cos(yaw) * cosPitch
-      );
-
-      targetCamera.set(
-        player.x - viewDirection.x * 4.2,
-        player.y + cameraOffset.y - viewDirection.y * 4.2,
-        player.z - viewDirection.z * 4.2
-      );
-      const cameraBlend = 1 - Math.exp(-10 * dt);
-      camera.position.lerp(targetCamera, cameraBlend);
-
-      lookTarget.set(
-        player.x + viewDirection.x * 8,
-        player.y + cameraOffset.y + viewDirection.y * 8,
-        player.z + viewDirection.z * 8
-      );
-      camera.lookAt(lookTarget);
-
-      // Дальняя группа декораций выключается целиком, когда игрок удалён.
-      decor.visible = Math.hypot(player.x, player.z) < 75;
-      renderer.render(scene, camera);
-    }
-
-    animate();
-
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-      renderer.setSize(innerWidth, innerHeight);
-    });
-  </script>
-</body>
-</html>
+    const landmarks = [];
+    for (let i = 0; i < 95; i++) {
+      const x = (random() - 0.5) * 104;
+      const z = (random() - 0.5) * 104;
+      if (Math.hypot(x, z) < 11) continue;
+      const scale = 0.8 
