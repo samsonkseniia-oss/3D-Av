@@ -207,7 +207,7 @@
       white-space: nowrap;
     }
     body.playing #hint { bottom: 20px; }
-    @.media (max-width: 600px) {
+    @media (max-width: 600px) {
       #topbar { inset: 12px 12px auto; }
       #hud { inset: auto 12px 12px; }
       #mapWrap, #map { width: 112px; height: 112px; }
@@ -265,17 +265,7 @@
 
   <script type="module">
    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-    document.querySelector('#start').addEventListener('click', () => {
-  playing = true;
-  menu.classList.add('hidden');
-  hud.classList.add('active');
-  document.body.classList.add('playing');
-
-  if (renderer.domElement.requestPointerLock) {
-    renderer.domElement.requestPointerLock();
-  }
-});
-
+  
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x102a35);
@@ -344,4 +334,270 @@
       const x = (random() - 0.5) * 104;
       const z = (random() - 0.5) * 104;
       if (Math.hypot(x, z) < 11) continue;
-      const scale = 0.8 
+            const scale = 0.8 + random() * 1.3;
+
+      if (i % 4 === 0) {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8, 0), rockMat);
+        rock.position.set(x, 0.45, z);
+        rock.scale.set(1.5 * scale, 0.8 * scale, scale);
+        decor.add(rock);
+      } else {
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 3.2 * scale, 6), trunkMat);
+        trunk.position.set(x, 1.6 * scale, z);
+        decor.add(trunk);
+
+        const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7 * scale, 4.2 * scale, 7), canopyMat);
+        crown.position.set(x, 4 * scale, z);
+        decor.add(crown);
+      }
+    }
+
+    // Древние руины — ориентир на карте.
+    const ruin = new THREE.Group();
+    scene.add(ruin);
+    for (const x of [-2.4, 2.4]) {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.8, 5, 0.9), rockMat);
+      pillar.position.set(x, 2.5, -31);
+      ruin.add(pillar);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.8, 1), rockMat);
+    lintel.position.set(0, 5, -31);
+    ruin.add(lintel);
+
+    const avatar = new THREE.Group();
+    const skin = new THREE.MeshStandardMaterial({ color: 0x338f99, roughness: 0.86 });
+    const outfit = new THREE.MeshStandardMaterial({ color: 0x1a3033, roughness: 0.9 });
+
+    function capsule(radius, length, material, position) {
+      const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 3, 6), material);
+      mesh.position.set(...position);
+      avatar.add(mesh);
+    }
+
+    capsule(0.34, 0.75, skin, [0, 1.2, 0]);
+    capsule(0.25, 0.18, skin, [0, 1.92, 0]);
+    capsule(0.12, 0.62, skin, [-0.48, 1.25, 0]);
+    capsule(0.12, 0.62, skin, [0.48, 1.25, 0]);
+    capsule(0.15, 0.55, outfit, [-0.19, 0.48, 0]);
+    capsule(0.15, 0.55, outfit, [0.19, 0.48, 0]);
+    scene.add(avatar);
+
+    const player = new THREE.Vector3();
+    const velocity = new THREE.Vector3();
+    const wish = new THREE.Vector3();
+    const desired = new THREE.Vector3();
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const viewDir = new THREE.Vector3();
+    const cameraTarget = new THREE.Vector3();
+    const lookTarget = new THREE.Vector3();
+
+    let yaw = 0;
+    let pitch = 0;
+    let flying = false;
+    let playing = false;
+    const keys = new Set();
+
+    const menu = document.querySelector('#menu');
+    const hud = document.querySelector('#hud');
+    const modeLabel = document.querySelector('#modeLabel');
+    const coords = document.querySelector('#coords');
+    const sensInput = document.querySelector('#sens');
+    const walkInput = document.querySelector('#walk');
+    const flyInput = document.querySelector('#fly');
+
+    function updateOutputs() {
+      document.querySelector('#sensOut').value = sensInput.value;
+      document.querySelector('#walkOut').value = walkInput.value;
+      document.querySelector('#flyOut').value = flyInput.value;
+    }
+
+    [sensInput, walkInput, flyInput].forEach(input =>
+      input.addEventListener('input', updateOutputs)
+    );
+    updateOutputs();
+
+    document.querySelector('#settingsToggle').addEventListener('click', () => {
+      document.querySelector('#settings').classList.toggle('open');
+    });
+
+    document.querySelector('#start').addEventListener('click', () => {
+      playing = true;
+      menu.classList.add('hidden');
+      hud.classList.add('active');
+      document.body.classList.add('playing');
+
+      // Мышь захватываем по клику, но игра работает и без захвата.
+      renderer.domElement.requestPointerLock?.();
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement === renderer.domElement) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    document.addEventListener('mousemove', event => {
+      if (document.pointerLockElement !== renderer.domElement) return;
+      const sensitivity = Number(sensInput.value) * 0.0018;
+      yaw -= event.movementX * sensitivity;
+      pitch = THREE.MathUtils.clamp(
+        pitch - event.movementY * sensitivity, -1.35, 1.35
+      );
+    });
+
+    document.addEventListener('keydown', event => {
+      keys.add(event.code);
+      if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) {
+        event.preventDefault();
+      }
+      if (event.code === 'KeyF' && !event.repeat && playing) {
+        flying = !flying;
+        if (!flying) player.y = Math.max(0, player.y);
+        modeLabel.textContent = `РЕЖИМ: ${flying ? 'ПОЛЁТ' : 'ХОДЬБА'}`;
+      }
+      if (event.code === 'Escape' && playing) {
+        menu.classList.remove('hidden');
+      }
+    });
+
+    document.addEventListener('keyup', event => keys.delete(event.code));
+    window.addEventListener('blur', () => keys.clear());
+
+    const mapCanvas = document.querySelector('#map');
+    const mapCtx = mapCanvas.getContext('2d');
+
+    function drawMap() {
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      mapCtx.fillStyle = '#0a2528';
+      mapCtx.fillRect(0, 0, w, h);
+
+      for (const [x, y, radius, color] of [
+        [65, 75, 58, '#285b49'],
+        [218, 68, 54, '#315a42'],
+        [92, 226, 64, '#244c43'],
+        [230, 220, 60, '#345d49']
+      ]) {
+        mapCtx.fillStyle = color;
+        mapCtx.beginPath();
+        mapCtx.arc(x, y, radius, 0, Math.PI * 2);
+        mapCtx.fill();
+      }
+
+      mapCtx.strokeStyle = '#70cbb080';
+      mapCtx.lineWidth = 3;
+      mapCtx.beginPath();
+      mapCtx.moveTo(20, 200);
+      mapCtx.quadraticCurveTo(95, 155, 140, 180);
+      mapCtx.quadraticCurveTo(185, 205, 275, 80);
+      mapCtx.stroke();
+
+      const ruinX = w / 2;
+      const ruinY = h / 2 - 31 * 2.15;
+      mapCtx.fillStyle = '#82f5d4';
+      mapCtx.beginPath();
+      mapCtx.arc(ruinX, ruinY, 7, 0, Math.PI * 2);
+      mapCtx.fill();
+
+      const px = w / 2 + player.x * 2.15;
+      const py = h / 2 + player.z * 2.15;
+      mapCtx.fillStyle = '#f6ffdf';
+      mapCtx.strokeStyle = '#17332c';
+      mapCtx.lineWidth = 4;
+      mapCtx.beginPath();
+      mapCtx.arc(px, py, 7, 0, Math.PI * 2);
+      mapCtx.fill();
+      mapCtx.stroke();
+
+      mapCtx.strokeStyle = '#d9fff0';
+      mapCtx.lineWidth = 2;
+      mapCtx.beginPath();
+      mapCtx.moveTo(px, py);
+      mapCtx.lineTo(px - Math.sin(yaw) * 19, py - Math.cos(yaw) * 19);
+      mapCtx.stroke();
+    }
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.033);
+
+      forward.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+      right.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      wish.set(0, 0, 0);
+
+      if (keys.has('KeyW')) wish.add(forward);
+      if (keys.has('KeyS')) wish.sub(forward);
+      if (keys.has('KeyD')) wish.add(right);
+      if (keys.has('KeyA')) wish.sub(right);
+      if (wish.lengthSq() > 0) wish.normalize();
+
+      const boost = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const speed = Number(flying ? flyInput.value : walkInput.value) *
+        (boost ? 1.45 : 1);
+
+      desired.set(wish.x * speed, 0, wish.z * speed);
+      if (flying) {
+        if (keys.has('Space')) desired.y += speed * 0.7;
+        if (keys.has('ControlLeft') || keys.has('ControlRight')) {
+          desired.y -= speed * 0.7;
+        }
+      }
+
+      velocity.lerp(desired, 1 - Math.exp(-7 * dt));
+      player.addScaledVector(velocity, dt);
+
+      if (!flying) {
+        player.y = 0;
+        velocity.y = 0;
+      } else {
+        player.y = THREE.MathUtils.clamp(player.y, 0, 75);
+      }
+
+      player.x = THREE.MathUtils.clamp(player.x, -100, 100);
+      player.z = THREE.MathUtils.clamp(player.z, -100, 100);
+      avatar.position.set(player.x, player.y, player.z);
+      avatar.rotation.y = yaw;
+
+      viewDir.set(
+        -Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+      );
+
+      cameraTarget.set(
+        player.x - viewDir.x * 4.4,
+        player.y + 1.55 - viewDir.y * 4.4,
+        player.z - viewDir.z * 4.4
+      );
+      camera.position.lerp(cameraTarget, 1 - Math.exp(-10 * dt));
+
+      lookTarget.set(
+        player.x + viewDir.x * 8,
+        player.y + 1.55 + viewDir.y * 8,
+        player.z + viewDir.z * 8
+      );
+      camera.lookAt(lookTarget);
+
+      const nearby = Math.hypot(player.x, player.z) < 82;
+      decor.visible = nearby;
+      hills.visible = nearby;
+
+      coords.textContent =
+        `Координаты: ${Math.round(player.x)} · ${Math.round(player.z)}`;
+
+      drawMap();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
