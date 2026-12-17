@@ -334,6 +334,8 @@
       const x = (random() - 0.5) * 104;
       const z = (random() - 0.5) * 104;
       if (Math.hypot(x, z) < 11) continue;
+     
+      
             const scale = 0.8 + random() * 1.3;
 
       if (i % 4 === 0) {
@@ -600,4 +602,6 @@
       renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       renderer.setSize(innerWidth, innerHeight);
     });
-
+ </script>
+</body>
+</html>
